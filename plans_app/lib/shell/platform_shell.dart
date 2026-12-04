@@ -23,6 +23,7 @@ import 'package:go_router/go_router.dart';
 import '../main.dart' show widgetIntentProvider;
 import '../shared/notifications/notification_service.dart';
 import '../shared/sync/sync_service.dart';
+import '../shared/calendar/calendar_sync.dart';
 import '../shared/sync/sync_indicator.dart';
 import '../shared/widgets/app_toast.dart';
 import '../shared/update/update_banner.dart';
@@ -44,6 +45,7 @@ class _PlatformAdaptiveShellState
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.read(syncServiceProvider); // trigger lazy init (silent auth + check)
+    ref.read(calendarSyncProvider); // starts #cal → Google Calendar sync if enabled
     if (!kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows)) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     }
@@ -74,6 +76,7 @@ class _PlatformAdaptiveShellState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(syncServiceProvider.notifier).checkForUpdates();
+      ref.read(calendarSyncProvider.notifier).scheduleSync();
       unawaited(_resumeRecurrenceSync());
     }
   }

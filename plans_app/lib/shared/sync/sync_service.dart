@@ -37,6 +37,12 @@ class SyncService extends Notifier<SyncStatus> {
   bool get isAuthenticated => _driveApi.isAuthenticated;
   String? get googleUserId => _driveApi.googleUserId;
 
+  /// Google auth for other Google APIs (Calendar) on the same sign-in.
+  Future<Map<String, String>> googleAuthHeaders({bool refresh = false}) =>
+      _driveApi.authHeaders(refresh: refresh);
+  Future<bool> requestGoogleScopes(List<String> scopes) =>
+      _driveApi.requestScopes(scopes);
+
   @override
   SyncStatus build() {
     _db = ref.read(databaseServiceProvider);

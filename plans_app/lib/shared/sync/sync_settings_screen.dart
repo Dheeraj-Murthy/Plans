@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:plans_app/shared/calendar/calendar_sync.dart';
 import 'package:plans_app/shared/notifications/notification_service.dart';
 import 'package:plans_app/shared/sync/sync_service.dart';
 
@@ -53,9 +54,61 @@ class SyncSettingsScreen extends ConsumerWidget {
               onTap: sync.checkForUpdates,
             ),
           const Divider(height: 32),
+          _CalendarSection(signedIn: sync.isAuthenticated),
+          const Divider(height: 32),
           _NotificationSection(),
         ],
       ),
+    );
+  }
+}
+
+class _CalendarSection extends ConsumerWidget {
+  final bool signedIn;
+  const _CalendarSection({required this.signedIn});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cal = ref.watch(calendarSyncProvider);
+    final notifier = ref.read(calendarSyncProvider.notifier);
+    final subtitle = !signedIn
+        ? 'Connect Google above first'
+        : cal.busy
+            ? 'Syncing…'
+            : 'Tasks tagged #cal go to a "Plans" calendar';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            'Google Calendar',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        SwitchListTile(
+          secondary: Icon(
+            cal.enabled ? Icons.event_available : Icons.event_outlined,
+            color: cal.enabled ? Colors.green : Colors.grey,
+          ),
+          title: const Text('Send #cal tasks to calendar'),
+          subtitle: Text(subtitle),
+          value: cal.enabled,
+          onChanged: signedIn || cal.enabled ? notifier.setEnabled : null,
+        ),
+        if (cal.error != null)
+          ListTile(
+            leading: const Icon(Icons.error, color: Colors.red),
+            title: const Text('Calendar error'),
+            subtitle: Text(cal.error!),
+            trailing: cal.enabled
+                ? TextButton(onPressed: notifier.syncNow, child: const Text('Retry'))
+                : null,
+          ),
+      ],
     );
   }
 }

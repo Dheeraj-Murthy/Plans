@@ -55,11 +55,25 @@ class GoogleDriveApi {
     }
   }
 
-  Future<Map<String, String>> _authHeaders() async {
-    final auth = await _account!.authentication.timeout(_networkTimeout);
+  Future<Map<String, String>> _authHeaders() => authHeaders();
+
+  /// Bearer headers for any Google API this account has been granted.
+  /// [refresh] drops the cached token first (use after a 401).
+  Future<Map<String, String>> authHeaders({bool refresh = false}) async {
+    final account = _account;
+    if (account == null) throw Exception('Not signed in to Google');
+    if (refresh) await account.clearAuthCache();
+    final auth = await account.authentication.timeout(_networkTimeout);
     final token = auth.accessToken;
     if (token == null) throw Exception('No access token available');
     return {'Authorization': 'Bearer $token'};
+  }
+
+  /// Incrementally asks for extra OAuth scopes on the signed-in account
+  /// (shows Google's consent screen once). Returns true if granted.
+  Future<bool> requestScopes(List<String> scopes) async {
+    if (_account == null) return false;
+    return _signIn.requestScopes(scopes);
   }
 
   Future<String?> _getFileId(String fileName, Map<String, String> headers) async {
