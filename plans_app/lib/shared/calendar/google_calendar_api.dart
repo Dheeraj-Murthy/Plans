@@ -49,16 +49,26 @@ class GoogleCalendarApi implements CalendarClient {
   final bool Function() _isSignedIn;
   final Future<Map<String, String>> Function({bool refresh}) _headers;
   final Future<bool> Function(List<String> scopes) _requestScopes;
+  final Future<String?> Function()? _loadSharedCalendarId;
+  final Future<void> Function(String id)? _saveSharedCalendarId;
   final http.Client _http;
 
+  /// [loadSharedCalendarId]/[saveSharedCalendarId] share the "Plans"
+  /// calendar id between devices (stored in the app's Drive folder). The
+  /// narrow calendar scope can't list calendars, so without this each device
+  /// would create its own "Plans" calendar.
   GoogleCalendarApi({
     required bool Function() isSignedIn,
     required Future<Map<String, String>> Function({bool refresh}) headers,
     required Future<bool> Function(List<String> scopes) requestScopes,
+    Future<String?> Function()? loadSharedCalendarId,
+    Future<void> Function(String id)? saveSharedCalendarId,
     http.Client? client,
   })  : _isSignedIn = isSignedIn,
         _headers = headers,
         _requestScopes = requestScopes,
+        _loadSharedCalendarId = loadSharedCalendarId,
+        _saveSharedCalendarId = saveSharedCalendarId,
         _http = client ?? http.Client();
 
   @override
@@ -74,7 +84,8 @@ class GoogleCalendarApi implements CalendarClient {
         queryParameters: query,
       );
 
-  /// Sends a request, retrying once with a fresh token on 401.
+  /// Sends a request. On 401/403 retries once with a fresh token (a token
+  /// cached from before calendar access was granted lacks the new scope).
   Future<http.Response> _send(String method, Uri uri, [Object? body]) async {
     Future<http.Response> go(bool refresh) async {
       final headers = await _headers(refresh: refresh);
@@ -88,7 +99,7 @@ class GoogleCalendarApi implements CalendarClient {
     }
 
     var resp = await go(false);
-    if (resp.statusCode == 401) resp = await go(true);
+    if (resp.statusCode == 401 || resp.statusCode == 403) resp = await go(true);
     if (resp.statusCode == 401 || resp.statusCode == 403) {
       throw CalendarAuthException(_describeAuthError(resp));
     }
@@ -104,10 +115,11 @@ class GoogleCalendarApi implements CalendarClient {
     if (detail.contains('has not been used') || detail.contains('is disabled')) {
       return 'Google Calendar API is not enabled for this app\'s Google Cloud project.';
     }
+    final why = detail.isEmpty ? '' : ' (Google: $detail)';
     if (resp.statusCode == 403) {
-      return 'Calendar access not granted. Turn the calendar switch off and on to approve it.';
+      return 'Calendar access refused. Turn the calendar switch off and on to approve it.$why';
     }
-    return 'Google sign-in expired. Reconnect Google in Sync settings.';
+    return 'Google sign-in expired. Reconnect Google in Sync settings.$why';
   }
 
   Never _fail(String what, http.Response resp) =>
@@ -121,16 +133,13 @@ class GoogleCalendarApi implements CalendarClient {
       if (r.statusCode != 404 && r.statusCode != 410) _fail('Calendar lookup', r);
     }
 
-    // Reuse a "Plans" calendar another device already created, so the phone
-    // and laptop share one calendar instead of making one each.
-    final list = await _send('GET', _uri(['users', 'me', 'calendarList'], {'minAccessRole': 'owner'}));
-    if (list.statusCode == 200) {
-      final items = ((jsonDecode(list.body) as Map<String, dynamic>)['items'] as List?) ?? [];
-      for (final item in items) {
-        if (item is Map && item['summary'] == calendarName && item['id'] is String) {
-          return item['id'] as String;
-        }
-      }
+    // Reuse the "Plans" calendar another device already created, so the
+    // phone and laptop share one calendar instead of making one each.
+    final shared = await _loadSharedCalendarId?.call();
+    if (shared != null && shared != knownId) {
+      final r = await _send('GET', _uri(['calendars', shared]));
+      if (r.statusCode == 200) return shared;
+      if (r.statusCode != 404 && r.statusCode != 410) _fail('Calendar lookup', r);
     }
 
     final created = await _send('POST', _uri(['calendars']), {
@@ -138,7 +147,9 @@ class GoogleCalendarApi implements CalendarClient {
       'description': 'Tasks from Plans tagged #cal',
     });
     if (created.statusCode != 200) _fail('Create calendar', created);
-    return (jsonDecode(created.body) as Map<String, dynamic>)['id'] as String;
+    final id = (jsonDecode(created.body) as Map<String, dynamic>)['id'] as String;
+    await _saveSharedCalendarId?.call(id);
+    return id;
   }
 
   @override

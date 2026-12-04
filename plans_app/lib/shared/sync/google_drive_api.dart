@@ -102,6 +102,30 @@ class GoogleDriveApi {
     return await _getFileId(fileName, headers) ?? await _createFile(fileName, headers);
   }
 
+  /// Small JSON settings file in the app's private Drive folder, shared by
+  /// all of this user's devices. Returns null if it doesn't exist yet.
+  Future<Map<String, dynamic>?> readAppDataJson(String fileName) async {
+    final headers = await _authHeaders();
+    final fileId = await _getFileId(fileName, headers);
+    if (fileId == null) return null;
+    final uri = Uri.parse('https://www.googleapis.com/drive/v3/files/$fileId')
+        .replace(queryParameters: {'alt': 'media'});
+    final resp = await http.get(uri, headers: headers).timeout(_networkTimeout);
+    if (resp.statusCode != 200) return null;
+    return jsonDecode(resp.body) as Map<String, dynamic>;
+  }
+
+  Future<void> writeAppDataJson(String fileName, Map<String, dynamic> json) async {
+    final headers = await _authHeaders();
+    final fileId = await _findOrCreateFile(fileName, headers);
+    final uri = Uri.parse('https://www.googleapis.com/upload/drive/v3/files/$fileId')
+        .replace(queryParameters: {'uploadType': 'media'});
+    final resp = await http.patch(uri, headers: {
+      ...headers, 'Content-Type': 'application/json; charset=UTF-8',
+    }, body: jsonEncode(json)).timeout(_networkTimeout);
+    if (resp.statusCode != 200) throw Exception('Write $fileName failed: ${resp.statusCode}');
+  }
+
   Future<Map<String, dynamic>?> fetchManifestJson() async {
     final headers = await _authHeaders();
     final fileId = await _getFileId('plans_manifest.json', headers);

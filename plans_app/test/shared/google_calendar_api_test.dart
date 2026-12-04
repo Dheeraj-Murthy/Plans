@@ -65,35 +65,77 @@ void main() {
     );
   });
 
-  test('ensurePlansCalendar reuses an existing "Plans" calendar', () async {
-    final a = api((req) async {
-      if (req.url.path.endsWith('calendarList')) {
-        return http.Response(jsonEncode({'items': [
-          {'id': 'other', 'summary': 'Work'},
-          {'id': 'plans-id', 'summary': 'Plans'},
-        ]}), 200);
-      }
-      fail('should not create a calendar');
-    });
+  GoogleCalendarApi sharedApi(
+    Future<http.Response> Function(http.Request) handler, {
+    String? shared,
+    List<String>? saved,
+  }) {
+    calls = [];
+    refreshes = 0;
+    return GoogleCalendarApi(
+      isSignedIn: () => true,
+      headers: ({bool refresh = false}) async {
+        if (refresh) refreshes++;
+        return {'Authorization': 'Bearer t'};
+      },
+      requestScopes: (_) async => true,
+      loadSharedCalendarId: () async => shared,
+      saveSharedCalendarId: (id) async => saved?.add(id),
+      client: MockClient((req) {
+        calls.add('${req.method} ${req.url.path}');
+        return handler(req);
+      }),
+    );
+  }
+
+  test('reuses the calendar id another device stored, never lists calendars', () async {
+    final a = sharedApi((req) async {
+      expect(req.url.path, '/calendar/v3/calendars/plans-id');
+      return http.Response('{}', 200);
+    }, shared: 'plans-id');
     expect(await a.ensurePlansCalendar(), 'plans-id');
+    expect(calls.any((c) => c.contains('calendarList')), false);
   });
 
-  test('ensurePlansCalendar creates one when none exists', () async {
-    final a = api((req) async {
-      if (req.url.path.endsWith('calendarList')) return http.Response(jsonEncode({'items': []}), 200);
+  test('no shared id: creates "Plans" and stores its id for other devices', () async {
+    final saved = <String>[];
+    final a = sharedApi((req) async {
       expect(req.method, 'POST');
       expect(jsonDecode(req.body)['summary'], 'Plans');
       return http.Response(jsonEncode({'id': 'new-id'}), 200);
-    });
+    }, saved: saved);
     expect(await a.ensurePlansCalendar(), 'new-id');
+    expect(saved, ['new-id']);
   });
 
-  test('cached calendar that was deleted → falls back to lookup/create', () async {
-    final a = api((req) async {
-      if (req.method == 'GET' && req.url.path.endsWith('/calendars/gone')) return http.Response('', 404);
-      if (req.url.path.endsWith('calendarList')) return http.Response(jsonEncode({'items': []}), 200);
+  test('cached and shared calendars both deleted → creates a new one', () async {
+    final saved = <String>[];
+    final a = sharedApi((req) async {
+      if (req.method == 'GET') return http.Response('', 404);
       return http.Response(jsonEncode({'id': 'fresh'}), 200);
-    });
+    }, shared: 'gone-too', saved: saved);
     expect(await a.ensurePlansCalendar(knownId: 'gone'), 'fresh');
+    expect(saved, ['fresh']);
+  });
+
+  test('403 retries once with a fresh token before giving up', () async {
+    var n = 0;
+    final a = sharedApi((req) async {
+      n++;
+      return n == 1 ? http.Response('{}', 403) : http.Response('{}', 200);
+    });
+    await a.upsertEvent('c', 'e1234', {'summary': 'x'});
+    expect(refreshes, 1);
+  });
+
+  test('persistent 403 error includes Google\'s reason', () async {
+    final a = sharedApi((_) async => http.Response(jsonEncode({
+          'error': {'message': 'Request had insufficient authentication scopes.'}
+        }), 403));
+    await expectLater(
+      a.upsertEvent('c', 'e1234', {}),
+      throwsA(isA<CalendarAuthException>().having(
+          (e) => e.message, 'message', contains('insufficient authentication scopes'))),
+    );
   });
 }

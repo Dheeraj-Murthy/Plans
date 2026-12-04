@@ -80,10 +80,17 @@ const _keep = Object();
 
 final calendarClientProvider = Provider<CalendarClient>((ref) {
   final sync = ref.read(syncServiceProvider.notifier);
+  const settingsFile = 'plans_calendar.json';
   return GoogleCalendarApi(
     isSignedIn: () => sync.isAuthenticated,
     headers: sync.googleAuthHeaders,
     requestScopes: sync.requestGoogleScopes,
+    loadSharedCalendarId: () async {
+      final json = await sync.readSharedSetting(settingsFile);
+      return json?['calendar_id'] as String?;
+    },
+    saveSharedCalendarId: (id) =>
+        sync.writeSharedSetting(settingsFile, {'calendar_id': id}),
   );
 });
 

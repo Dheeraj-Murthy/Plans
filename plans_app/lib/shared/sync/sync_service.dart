@@ -42,6 +42,10 @@ class SyncService extends Notifier<SyncStatus> {
       _driveApi.authHeaders(refresh: refresh);
   Future<bool> requestGoogleScopes(List<String> scopes) =>
       _driveApi.requestScopes(scopes);
+  Future<Map<String, dynamic>?> readSharedSetting(String fileName) =>
+      _driveApi.readAppDataJson(fileName);
+  Future<void> writeSharedSetting(String fileName, Map<String, dynamic> json) =>
+      _driveApi.writeAppDataJson(fileName, json);
 
   @override
   SyncStatus build() {
