@@ -36,6 +36,7 @@ class _AddTaskSheetState extends ConsumerState<AddTaskSheet> {
   late int _localProjectIndex;
   late int? _reminderMinutes;
   String? _recurrence;
+  late bool _calendarExport;
   final _priorityKey = GlobalKey();
   final _projectKey = GlobalKey();
   final _reminderKey = GlobalKey();
@@ -64,6 +65,7 @@ class _AddTaskSheetState extends ConsumerState<AddTaskSheet> {
     _priority = task?.priority ?? TaskPriority.none;
     _reminderMinutes = task?.reminderMinutes;
     _recurrence = task?.recurrence;
+    _calendarExport = task?.calendarExport ?? false;
     _showSubtasks = (task?.subtaskTotal ?? 0) > 0;
 
     if (task != null) {
@@ -227,6 +229,15 @@ class _AddTaskSheetState extends ConsumerState<AddTaskSheet> {
                       : 'Repeat',
                   color: _recurrence != null ? AppColors.accent : null,
                   onTap: _showRecurrenceMenu,
+                ),
+                AppChip(
+                  icon: _calendarExport
+                      ? Icons.event_available_outlined
+                      : Icons.event_outlined,
+                  label: 'Calendar',
+                  color: _calendarExport ? AppColors.accent : null,
+                  onTap: () =>
+                      setState(() => _calendarExport = !_calendarExport),
                 ),
                 AppChip(
                   key: _projectKey,
@@ -407,6 +418,7 @@ class _AddTaskSheetState extends ConsumerState<AddTaskSheet> {
           projectId: effectiveProjectId,
           reminderMinutes: effectiveReminder,
           recurrence: parsed.recurrence ?? _recurrence,
+          calendarExport: parsed.calendarExport || _calendarExport,
         ),
       );
     } else {
@@ -418,6 +430,7 @@ class _AddTaskSheetState extends ConsumerState<AddTaskSheet> {
         projectId: effectiveProjectId,
         reminderMinutes: effectiveReminder,
         recurrence: parsed.recurrence ?? _recurrence,
+        calendarExport: parsed.calendarExport || _calendarExport,
       );
       for (final title in _stagedSubtasks) {
         await ref.read(subtasksProvider(newTask.id).notifier).add(title);

@@ -387,6 +387,17 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                             ),
                           ),
 
+                        // Calendar export icon
+                        if (task.calendarExport && !task.isCompleted)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Icon(
+                              Icons.event_outlined,
+                              size: 12,
+                              color: AppColors.accent.withValues(alpha: 0.7),
+                            ),
+                          ),
+
                         // Subtask progress chip
                         if (task.subtaskTotal > 0 && !task.isCompleted)
                           Padding(

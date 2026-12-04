@@ -19,6 +19,14 @@ class TaskHighlighter {
   static const _projectColor = Color(0xFF7C6DF2);
   static const _dateColor = Color(0xFF81C995);
   static const _timeColor = Color(0xFF8AB4F8);
+  static const _calendarColor = Color(0xFFFBBF24);
+
+  // Same pattern as TaskParser's calendar tag: #cal / #calendar as a whole
+  // word, so "#calcium" isn't highlighted.
+  static final _calendarRe = RegExp(
+    r'(?:^|\s)(#cal(?:endar)?)(?=\s|$)',
+    caseSensitive: false,
+  );
 
   static final _priorityRe = RegExp(
     r'(?:^|\s)(p[01234]|!(?:critical|high|medium|low|none))(?=\s|$)',
@@ -58,6 +66,7 @@ class TaskHighlighter {
   static List<HighlightToken> scan(String text) {
     final tokens = <HighlightToken>[];
 
+    _addMatches(text, _calendarRe, tokens, _calendarColor);
     _addMatches(text, _priorityRe, tokens, _priorityColor);
     _addMatches(text, _projectRe, tokens, _projectColor);
     _addMatches(text, _dateRe, tokens, _dateColor);
@@ -78,8 +87,8 @@ class TaskHighlighter {
       var e = m.end;
 
       // Priority/project regexes' (?:^|\s) consumes a leading space; skip it
-      // so only the tag itself (p1, @word) is highlighted.
-      if (identical(re, _priorityRe)) {
+      // so only the tag itself (p1, @word, #cal) is highlighted.
+      if (identical(re, _priorityRe) || identical(re, _calendarRe)) {
         final g0 = m.group(0)!;
         final g1 = m.group(1)!;
         s = m.start + (g0.length - g1.length);

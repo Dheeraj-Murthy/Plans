@@ -18,6 +18,10 @@ pub struct Task {
     pub reminder_minutes: Option<i64>,
     #[serde(default)]
     pub recurrence: Option<String>,
+    /// Opt-in: export this task to the user's calendar. Off by default so
+    /// routine timed tasks (e.g. "wake up every day 9am") stay out of it.
+    #[serde(default)]
+    pub calendar_export: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

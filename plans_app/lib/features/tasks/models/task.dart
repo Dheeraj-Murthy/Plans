@@ -16,6 +16,9 @@ class Task {
   final int sortOrder;
   final int? reminderMinutes;
   final String? recurrence;
+  /// Opt-in: export to the user's calendar. Off by default so routine timed
+  /// tasks (e.g. "wake up every day 9am") don't clutter it.
+  final bool calendarExport;
   final int subtaskTotal;
   final int subtaskCompleted;
 
@@ -33,6 +36,7 @@ class Task {
     this.sortOrder = 0,
     this.reminderMinutes,
     this.recurrence,
+    this.calendarExport = false,
     this.subtaskTotal = 0,
     this.subtaskCompleted = 0,
   })  : createdAt = createdAt ?? DateTime.now(),
@@ -52,6 +56,7 @@ class Task {
     DateTime? createdAt,
     DateTime? updatedAt,
     int? sortOrder,
+    bool? calendarExport,
     int? subtaskTotal,
     int? subtaskCompleted,
   }) {
@@ -69,6 +74,7 @@ class Task {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
       sortOrder: sortOrder ?? this.sortOrder,
+      calendarExport: calendarExport ?? this.calendarExport,
       subtaskTotal: subtaskTotal ?? this.subtaskTotal,
       subtaskCompleted: subtaskCompleted ?? this.subtaskCompleted,
     );

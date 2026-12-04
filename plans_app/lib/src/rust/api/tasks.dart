@@ -19,6 +19,7 @@ Future<Task> createTask({
   PlatformInt64? reminderMinutes,
   String? recurrence,
   String? id,
+  required bool calendarExport,
 }) => RustLib.instance.api.crateApiTasksCreateTask(
   title: title,
   description: description,
@@ -28,6 +29,7 @@ Future<Task> createTask({
   reminderMinutes: reminderMinutes,
   recurrence: recurrence,
   id: id,
+  calendarExport: calendarExport,
 );
 
 Future<Task> updateTask({required String taskJson}) =>

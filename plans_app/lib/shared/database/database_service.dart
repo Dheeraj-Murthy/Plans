@@ -135,6 +135,7 @@ class DatabaseService {
     // both local inserts into one row instead of surviving the sync merge
     // as distinct duplicates.
     String? id,
+    bool calendarExport = false,
   }) async {
     try {
       final raw = await rust_tasks.createTask(
@@ -146,6 +147,7 @@ class DatabaseService {
         reminderMinutes: reminderMinutes,
         recurrence: recurrence,
         id: id,
+        calendarExport: calendarExport,
       );
       return _rustTaskToDomain(raw);
     } catch (e, st) {
@@ -170,6 +172,7 @@ class DatabaseService {
         'sort_order': task.sortOrder,
         'reminder_minutes': task.reminderMinutes,
         'recurrence': task.recurrence,
+        'calendar_export': task.calendarExport,
       });
       await rust_tasks.updateTask(taskJson: json);
     } catch (e, st) {
@@ -280,6 +283,7 @@ class DatabaseService {
         'sort_order': task.sortOrder,
         'reminder_minutes': task.reminderMinutes,
         'recurrence': task.recurrence,
+        'calendar_export': task.calendarExport,
       });
       await rust_tasks.upsertTask(taskJson: json);
     } catch (e, st) {
@@ -552,6 +556,7 @@ class DatabaseService {
       sortOrder: t.sortOrder.toInt(),
       reminderMinutes: t.reminderMinutes?.toInt(),
       recurrence: t.recurrence,
+      calendarExport: t.calendarExport,
     );
   }
 

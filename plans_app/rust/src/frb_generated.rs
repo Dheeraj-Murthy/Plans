@@ -300,6 +300,7 @@ fn wire__crate__api__tasks__create_task_impl(
             let api_reminder_minutes = <Option<i64>>::sse_decode(&mut deserializer);
             let api_recurrence = <Option<String>>::sse_decode(&mut deserializer);
             let api_id = <Option<String>>::sse_decode(&mut deserializer);
+            let api_calendar_export = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
@@ -312,6 +313,7 @@ fn wire__crate__api__tasks__create_task_impl(
                         api_reminder_minutes,
                         api_recurrence,
                         api_id,
+                        api_calendar_export,
                     )?;
                     Ok(output_ok)
                 })())
@@ -1604,6 +1606,7 @@ impl SseDecode for crate::models::Task {
         let mut var_sortOrder = <i64>::sse_decode(deserializer);
         let mut var_reminderMinutes = <Option<i64>>::sse_decode(deserializer);
         let mut var_recurrence = <Option<String>>::sse_decode(deserializer);
+        let mut var_calendarExport = <bool>::sse_decode(deserializer);
         return crate::models::Task {
             id: var_id,
             title: var_title,
@@ -1618,6 +1621,7 @@ impl SseDecode for crate::models::Task {
             sort_order: var_sortOrder,
             reminder_minutes: var_reminderMinutes,
             recurrence: var_recurrence,
+            calendar_export: var_calendarExport,
         };
     }
 }
@@ -1923,6 +1927,7 @@ impl flutter_rust_bridge::IntoDart for crate::models::Task {
             self.sort_order.into_into_dart().into_dart(),
             self.reminder_minutes.into_into_dart().into_dart(),
             self.recurrence.into_into_dart().into_dart(),
+            self.calendar_export.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2151,6 +2156,7 @@ impl SseEncode for crate::models::Task {
         <i64>::sse_encode(self.sort_order, serializer);
         <Option<i64>>::sse_encode(self.reminder_minutes, serializer);
         <Option<String>>::sse_encode(self.recurrence, serializer);
+        <bool>::sse_encode(self.calendar_export, serializer);
     }
 }
 

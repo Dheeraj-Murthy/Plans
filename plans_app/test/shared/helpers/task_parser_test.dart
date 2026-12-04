@@ -825,4 +825,32 @@ void main() {
       expect(r.title, 'step 1 done');
     });
   });
+
+  group('Calendar tag', () {
+    test('no tag → not exported', () {
+      final r = TaskParser.parse('wake up every day at 9am', projects, now: now);
+      expect(r.calendarExport, false);
+    });
+
+    test('#cal → exported, tag stripped from title', () {
+      final r = TaskParser.parse('presentation tomorrow at 3pm #cal', projects, now: now);
+      expect(r.calendarExport, true);
+      expect(r.title, 'presentation');
+      expect(r.hasDueDate, true);
+    });
+
+    test('#calendar works anywhere, case-insensitive, with other tokens', () {
+      final r = TaskParser.parse('#Calendar p1 standup @work tomorrow at 10am', projects, now: now);
+      expect(r.calendarExport, true);
+      expect(r.priority, TaskPriority.high);
+      expect(r.projectId, 'work');
+      expect(r.title, 'standup');
+    });
+
+    test('#cal inside a word is not a tag', () {
+      final r = TaskParser.parse('buy #calcium supplements', projects, now: now);
+      expect(r.calendarExport, false);
+      expect(r.title, 'buy #calcium supplements');
+    });
+  });
 }

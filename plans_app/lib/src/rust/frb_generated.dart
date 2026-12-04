@@ -125,6 +125,7 @@ abstract class RustLibApi extends BaseApi {
     PlatformInt64? reminderMinutes,
     String? recurrence,
     String? id,
+    required bool calendarExport,
   });
 
   Future<void> crateApiBudgetDeleteBudgetTransaction({required String id});
@@ -456,6 +457,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     PlatformInt64? reminderMinutes,
     String? recurrence,
     String? id,
+    required bool calendarExport,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -469,6 +471,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_box_autoadd_i_64(reminderMinutes, serializer);
           sse_encode_opt_String(recurrence, serializer);
           sse_encode_opt_String(id, serializer);
+          sse_encode_bool(calendarExport, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -490,6 +493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           reminderMinutes,
           recurrence,
           id,
+          calendarExport,
         ],
         apiImpl: this,
       ),
@@ -507,6 +511,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       "reminderMinutes",
       "recurrence",
       "id",
+      "calendarExport",
     ],
   );
 
@@ -1603,8 +1608,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Task dco_decode_task(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return Task(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -1619,6 +1624,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sortOrder: dco_decode_i_64(arr[10]),
       reminderMinutes: dco_decode_opt_box_autoadd_i_64(arr[11]),
       recurrence: dco_decode_opt_String(arr[12]),
+      calendarExport: dco_decode_bool(arr[13]),
     );
   }
 
@@ -1922,6 +1928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sortOrder = sse_decode_i_64(deserializer);
     var var_reminderMinutes = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_recurrence = sse_decode_opt_String(deserializer);
+    var var_calendarExport = sse_decode_bool(deserializer);
     return Task(
       id: var_id,
       title: var_title,
@@ -1936,6 +1943,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sortOrder: var_sortOrder,
       reminderMinutes: var_reminderMinutes,
       recurrence: var_recurrence,
+      calendarExport: var_calendarExport,
     );
   }
 
@@ -2200,6 +2208,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.sortOrder, serializer);
     sse_encode_opt_box_autoadd_i_64(self.reminderMinutes, serializer);
     sse_encode_opt_String(self.recurrence, serializer);
+    sse_encode_bool(self.calendarExport, serializer);
   }
 
   @protected

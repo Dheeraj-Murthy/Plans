@@ -326,42 +326,31 @@ class TasksNotifier extends Notifier<List<Task>> {
       }
       if (nextDue == null) continue;
 
-      // Deterministic, not random — a second device independently rolling
-      // the same missed task forward computes the same (source id, next due)
-      // pair and therefore the same id, so create_task's ON CONFLICT(id) DO
-      // NOTHING collapses both devices' inserts into one row instead of
-      // surviving the sync merge as two "next occurrence" duplicates.
-      final nextId = '${task.id}_next_${nextDue.millisecondsSinceEpoch}';
+      // Move the missed occurrence forward in place: same row, same id, new
+      // due date. Previously this detached the missed row (left open, no
+      // recurrence) and inserted a fresh "next" row, which piled up one
+      // stale open copy per missed day and, when a device with an
+      // out-of-date view ran the sweep, forked the series into two chains.
+      // Updating one row in place can't create a duplicate.
+      final rolled = task.copyWith(dueDate: nextDue);
 
       // Registered in _pendingWrites (even though awaited directly below)
-      // so SyncService.awaitPendingWrites can see this whole detach+insert
-      // sequence as in-flight if its local-state snapshot read interleaves
-      // mid-sequence, rather than only knowing about truly-unawaited calls.
+      // so SyncService.awaitPendingWrites can see this write as in-flight
+      // if its local-state snapshot read interleaves with it.
       final op = () async {
-        // Detach the series from the missed task so it can't be re-rolled
-        // forward again on the next launch — it stays as a missed, visible,
-        // completable task, while the new one carries the series onward.
-        final detached = task.copyWith(recurrence: null);
-        await _db.updateTask(detached);
-        final nextTask = await _db.insertTask(
-          title: task.title,
-          description: task.description,
-          dueDate: nextDue,
-          priority: task.priority.index,
-          projectId: task.projectId,
-          reminderMinutes: task.reminderMinutes,
-          recurrence: task.recurrence,
-          id: nextId,
-        );
+        await _db.updateTask(rolled);
         final idx = state.indexWhere((t) => t.id == task.id);
-        final newState = List<Task>.of(state);
-        if (idx != -1) newState[idx] = detached;
-        newState.add(nextTask);
-        state = newState;
+        if (idx != -1) {
+          final newState = List<Task>.of(state);
+          newState[idx] = rolled;
+          state = newState;
+        }
         ref.read(syncServiceProvider.notifier).markDirty();
+        // scheduleForTask cancels the old alarm for this id before
+        // scheduling the new due time.
         unawaited(NotificationService.scheduleForTask(
-          nextTask,
-          style: nextTask.priority == TaskPriority.critical
+          rolled,
+          style: rolled.priority == TaskPriority.critical
               ? ReminderStyle.fullScreenAlarm
               : ReminderStyle.notification,
         ));
@@ -417,6 +406,7 @@ class TasksNotifier extends Notifier<List<Task>> {
     String projectId = 'default',
     int? reminderMinutes,
     String? recurrence,
+    bool calendarExport = false,
   }) async {
     // On a freshly-spun engine (e.g. QuickAddActivity), this may be the
     // very first read of this provider -- build()'s _load() won't have
@@ -433,6 +423,7 @@ class TasksNotifier extends Notifier<List<Task>> {
       projectId: projectId,
       reminderMinutes: reminderMinutes,
       recurrence: recurrence,
+      calendarExport: calendarExport,
     );
     state = [...state, task];
     ref.read(syncServiceProvider.notifier).markDirty();
@@ -540,6 +531,7 @@ class TasksNotifier extends Notifier<List<Task>> {
         reminderMinutes: task.reminderMinutes,
         recurrence: task.recurrence,
         id: nextId,
+        calendarExport: task.calendarExport,
       ).then((nextTask) {
         state = [...state, nextTask];
         ref.read(syncServiceProvider.notifier).markDirty();

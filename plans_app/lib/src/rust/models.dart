@@ -218,6 +218,10 @@ class Task {
   final PlatformInt64? reminderMinutes;
   final String? recurrence;
 
+  /// Opt-in: export this task to the user's calendar. Off by default so
+  /// routine timed tasks (e.g. "wake up every day 9am") stay out of it.
+  final bool calendarExport;
+
   const Task({
     required this.id,
     required this.title,
@@ -232,6 +236,7 @@ class Task {
     required this.sortOrder,
     this.reminderMinutes,
     this.recurrence,
+    required this.calendarExport,
   });
 
   @override
@@ -248,7 +253,8 @@ class Task {
       updatedAt.hashCode ^
       sortOrder.hashCode ^
       reminderMinutes.hashCode ^
-      recurrence.hashCode;
+      recurrence.hashCode ^
+      calendarExport.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -267,5 +273,6 @@ class Task {
           updatedAt == other.updatedAt &&
           sortOrder == other.sortOrder &&
           reminderMinutes == other.reminderMinutes &&
-          recurrence == other.recurrence;
+          recurrence == other.recurrence &&
+          calendarExport == other.calendarExport;
 }

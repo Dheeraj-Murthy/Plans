@@ -56,6 +56,8 @@ fn run_migrations(conn: &Connection) -> Result<(), AppError> {
         .ok();
     conn.execute_batch("ALTER TABLE tasks ADD COLUMN recurrence TEXT;")
         .ok();
+    conn.execute_batch("ALTER TABLE tasks ADD COLUMN calendar_export INTEGER NOT NULL DEFAULT 0;")
+        .ok();
     conn.execute_batch("ALTER TABLE projects ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;")
         .ok();
     conn.execute_batch(

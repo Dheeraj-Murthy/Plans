@@ -9,6 +9,8 @@ class TaskParseResult {
   final bool hasDueDate;
   final int? defaultReminderMinutes;
   final String? recurrence;
+  /// True when the input had a `#cal` / `#calendar` tag.
+  final bool calendarExport;
 
   TaskParseResult({
     required this.title,
@@ -18,6 +20,7 @@ class TaskParseResult {
     this.hasDueDate = false,
     this.defaultReminderMinutes,
     this.recurrence,
+    this.calendarExport = false,
   });
 }
 
@@ -38,6 +41,8 @@ class TaskParser {
     DateTime? dueDate;
     bool hasDueDate = false;
 
+    var calendarExport = false;
+    text = _extractCalendarTag(text, () => calendarExport = true);
     text = _extractPriority(text, (p) => priority = p);
     text = _extractProject(text, projects, (id) => projectId = id);
 
@@ -66,7 +71,21 @@ class TaskParser {
       hasDueDate: hasDueDate,
       defaultReminderMinutes: hasDueDate ? 0 : null,
       recurrence: recurrence,
+      calendarExport: calendarExport,
     );
+  }
+
+  // ── Calendar tag ────────────────────────────────────────────────────
+
+  static final _calendarTag = RegExp(
+    r'(?:^|\s)#cal(?:endar)?(?=\s|$)',
+    caseSensitive: false,
+  );
+
+  static String _extractCalendarTag(String text, void Function() set) {
+    if (!_calendarTag.hasMatch(text)) return text;
+    set();
+    return text.replaceAll(_calendarTag, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   // ── Priority ────────────────────────────────────────────────────────

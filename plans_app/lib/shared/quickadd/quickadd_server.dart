@@ -93,6 +93,7 @@ class QuickAddServer {
         projectId: effectiveProjectId,
         reminderMinutes: parsed.hasDueDate ? parsed.defaultReminderMinutes : null,
         recurrence: parsed.recurrence,
+        calendarExport: parsed.calendarExport,
       );
 
       return _json(201, {

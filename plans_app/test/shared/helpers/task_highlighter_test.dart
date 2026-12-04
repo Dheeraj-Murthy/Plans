@@ -10,6 +10,21 @@ void main() {
       expect(tokens[0].end, 2);
     });
 
+    test('highlights #cal and #calendar, not #calcium', () {
+      const text = 'demo #cal p1 #Calendar buy #calcium';
+      final tokens = TaskHighlighter.scan(text);
+      final words = tokens.map((t) => text.substring(t.start, t.end)).toList();
+      expect(words, containsAll(['#cal', '#Calendar', 'p1']));
+      expect(words.any((w) => w.contains('calcium')), false);
+    });
+
+    test('#cal at start of text', () {
+      final tokens = TaskHighlighter.scan('#cal meeting');
+      expect(tokens.length, 1);
+      expect(tokens[0].start, 0);
+      expect(tokens[0].end, 4);
+    });
+
     test('highlights @project', () {
       final tokens = TaskHighlighter.scan('meeting @work');
       expect(tokens.any((t) => t.start == 8 && t.end == 13), true);

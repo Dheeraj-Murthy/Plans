@@ -125,6 +125,7 @@ class _StickyComposerState extends ConsumerState<StickyComposer> {
           projectId: effectiveProjectId,
           reminderMinutes: effectiveReminder,
           recurrence: parsed.recurrence ?? _recurrence,
+          calendarExport: parsed.calendarExport,
         );
     _titleController.clear();
     _descriptionController.clear();

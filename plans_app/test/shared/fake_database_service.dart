@@ -61,6 +61,7 @@ class FakeDatabaseService extends DatabaseService {
     int? reminderMinutes,
     String? recurrence,
     String? id,
+    bool calendarExport = false,
   }) async {
     // Mirrors the real create_task's ON CONFLICT(id) DO NOTHING: a
     // caller-supplied id that already exists returns the existing row
@@ -79,6 +80,7 @@ class FakeDatabaseService extends DatabaseService {
       projectId: projectId,
       reminderMinutes: reminderMinutes,
       recurrence: recurrence,
+      calendarExport: calendarExport,
     );
     _tasks.add(task);
     return task;

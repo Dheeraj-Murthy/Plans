@@ -91,17 +91,21 @@ void main() {
       await waitForTasks(container);
 
       final tasks = container.read(tasksProvider);
-      final stillMissed = tasks.firstWhere((t) => t.id == missed.id);
-      expect(stillMissed.recurrence, isNull,
-          reason: 'series should detach from the missed occurrence');
-      expect(stillMissed.isCompleted, false,
-          reason: 'the missed task itself stays as-is, just detached');
+      expect(tasks.length, 1,
+          reason: 'a missed occurrence moves forward in place; no new row');
+      final rolled = tasks.single;
+      expect(rolled.id, missed.id);
+      expect(rolled.title, 'Take pills');
+      expect(rolled.recurrence, 'daily|1');
+      expect(rolled.isCompleted, false);
+      expect(rolled.dueDate!.isAfter(DateTime.now()), true,
+          reason: 'due date must be rolled forward into the future');
 
-      final next = tasks.firstWhere((t) => t.id != missed.id);
-      expect(next.title, 'Take pills');
-      expect(next.recurrence, 'daily|1');
-      expect(next.dueDate!.isAfter(DateTime.now()), true,
-          reason: 'next occurrence must be rolled forward into the future');
+      // A second sweep must not move it again or add rows.
+      final due = rolled.dueDate;
+      await container.read(tasksProvider.notifier).advanceMissedRecurringTasks();
+      expect(container.read(tasksProvider).length, 1);
+      expect(container.read(tasksProvider).single.dueDate, due);
       container.dispose();
     });
 
@@ -257,6 +261,54 @@ void main() {
 
       deviceA.dispose();
       deviceB.dispose();
+    });
+
+    test('calendarExport survives recurrence: completing and missed-sweep', () async {
+      final db = FakeDatabaseService();
+      final container = createContainer(db);
+      await waitForTasks(container);
+      final n = container.read(tasksProvider.notifier);
+      await n.addTask(
+        title: 'Weekly review',
+        dueDate: DateTime.now().add(const Duration(hours: 1)),
+        recurrence: 'daily|1',
+        calendarExport: true,
+      );
+      final original = container.read(tasksProvider).single;
+      expect(original.calendarExport, true);
+
+      n.toggleTask(original.id);
+      await Future(() {});
+      await Future(() {});
+      final next = container.read(tasksProvider).firstWhere((t) => t.id != original.id);
+      expect(next.calendarExport, true,
+          reason: 'next occurrence must inherit the calendar opt-in');
+      container.dispose();
+
+      final db2 = FakeDatabaseService();
+      final missed = await db2.insertTask(
+        title: 'Client sync',
+        dueDate: DateTime.now().subtract(const Duration(days: 2)),
+        recurrence: 'daily|1',
+        calendarExport: true,
+      );
+      final c2 = createContainer(db2);
+      await waitForTasks(c2);
+      await waitForTasks(c2);
+      final rolled = c2.read(tasksProvider).single;
+      expect(rolled.id, missed.id);
+      expect(rolled.calendarExport, true,
+          reason: 'rolling a missed task forward keeps the opt-in');
+      c2.dispose();
+    });
+
+    test('addTask defaults calendarExport to false', () async {
+      final db = FakeDatabaseService();
+      final container = createContainer(db);
+      await waitForTasks(container);
+      await container.read(tasksProvider.notifier).addTask(title: 'wake up');
+      expect(container.read(tasksProvider).single.calendarExport, false);
+      container.dispose();
     });
 
     // test('clearCompleted removes only completed tasks', () async {
