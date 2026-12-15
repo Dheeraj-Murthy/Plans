@@ -52,13 +52,11 @@ class BudgetTransactionsNotifier extends Notifier<List<BudgetTransaction>> {
   // though `state` is already up to date by the time this runs.
   Future<void> _pushWidget() {
     final settings = ref.read(budgetSettingsProvider);
-    var balance = 0.0;
-    for (final t in state) {
-      if (t.occurredAt.isBefore(settings.resetAt)) continue;
-      balance += t.isTopup ? t.amount : -t.amount;
-    }
+    final totals = budgetTotals(state, settings.resetAt);
     return WidgetBridge.notifyBudgetUpdate(
-      balance: balance,
+      balance: totals.balance,
+      spent: totals.spent,
+      added: totals.added,
       currencySymbol: settings.currencySymbol,
     );
   }
@@ -145,15 +143,32 @@ Future<void> pushBudgetWidgetUpdate({
   required DateTime resetAt,
   required String currencySymbol,
 }) {
-  var balance = 0.0;
-  for (final t in transactions) {
-    if (t.occurredAt.isBefore(resetAt)) continue;
-    balance += t.isTopup ? t.amount : -t.amount;
-  }
+  final totals = budgetTotals(transactions, resetAt);
   return WidgetBridge.notifyBudgetUpdate(
-    balance: balance,
+    balance: totals.balance,
+    spent: totals.spent,
+    added: totals.added,
     currencySymbol: currencySymbol,
   );
+}
+
+/// Current-cycle totals (on/after [resetAt]): money added, money spent, and
+/// the balance (added − spent). The widget cycles between the three.
+({double balance, double spent, double added}) budgetTotals(
+  List<BudgetTransaction> transactions,
+  DateTime resetAt,
+) {
+  var spent = 0.0;
+  var added = 0.0;
+  for (final t in transactions) {
+    if (t.occurredAt.isBefore(resetAt)) continue;
+    if (t.isTopup) {
+      added += t.amount;
+    } else {
+      spent += t.amount;
+    }
+  }
+  return (balance: added - spent, spent: spent, added: added);
 }
 
 // ── Derived providers ────────────────────────────────────────────────────

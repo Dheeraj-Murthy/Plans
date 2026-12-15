@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/budget_settings_provider.dart';
 import '../providers/budget_transaction_provider.dart';
 import '../providers/expense_category_provider.dart';
+import '../widgets/add_transaction_sheet.dart';
+import '../models/budget_transaction.dart';
 import '../widgets/budget_hero.dart';
 import '../widgets/spending_donut_chart.dart';
 import '../widgets/spending_trend_chart.dart';
@@ -20,6 +22,38 @@ import '../../../theme/app_typography.dart';
 /// the shell's own Scaffold on mobile (same pattern TaskListScreen uses) and
 /// inside the desktop Row next to SlimSidebar, with its own inline heading
 /// only on desktop (SlimSidebar has no top app bar to supply one).
+void _openAdd(BuildContext context, TransactionType type) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (_) => AddTransactionSheet(initialType: type),
+  );
+}
+
+class _AddButton extends StatelessWidget {
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AddButton({required this.label, required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        backgroundColor: color.withValues(alpha: 0.12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: Text(label, style: AppTypography.bodySmall.copyWith(color: color, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
 class BudgetScreen extends ConsumerWidget {
   const BudgetScreen({super.key});
 
@@ -51,6 +85,18 @@ class BudgetScreen extends ConsumerWidget {
                 Expanded(
                   child: Text('Budget', style: AppTypography.headingLarge),
                 ),
+                _AddButton(
+                  label: '− Expense',
+                  color: AppColors.danger,
+                  onTap: () => _openAdd(context, TransactionType.expense),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _AddButton(
+                  label: '+ Money',
+                  color: AppColors.success,
+                  onTap: () => _openAdd(context, TransactionType.topup),
+                ),
+                const SizedBox(width: AppSpacing.xs),
                 IconButton(
                   icon: const Icon(
                     Icons.more_horiz_rounded,

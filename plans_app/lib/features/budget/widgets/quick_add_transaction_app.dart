@@ -57,9 +57,13 @@ class _QuickAddTransactionHostState extends ConsumerState<_QuickAddTransactionHo
     // defensive-flush pattern QuickAddApp uses for tasks. WidgetRef doesn't
     // share a type with the Ref pushBudgetWidgetUpdate takes, so this reads
     // the same two values directly rather than forcing a shared signature.
+    final settings = ref.read(budgetSettingsProvider);
+    final totals = budgetTotals(ref.read(budgetTransactionsProvider), settings.resetAt);
     await WidgetBridge.notifyBudgetUpdate(
-      balance: ref.read(currentBalanceProvider),
-      currencySymbol: ref.read(budgetSettingsProvider).currencySymbol,
+      balance: totals.balance,
+      spent: totals.spent,
+      added: totals.added,
+      currencySymbol: settings.currencySymbol,
     );
     await SystemNavigator.pop();
   }

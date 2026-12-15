@@ -10,11 +10,21 @@ class WidgetBridge {
   static Future<void> notifyBudgetUpdate({
     required double balance,
     required String currencySymbol,
+    double spent = 0,
+    double added = 0,
   }) async {
     try {
       await HomeWidget.saveWidgetData<String>(
         'widget_budget_balance',
         balance.toStringAsFixed(2),
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_budget_spent',
+        spent.toStringAsFixed(2),
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_budget_added',
+        added.toStringAsFixed(2),
       );
       await HomeWidget.saveWidgetData<String>(
         'widget_budget_currency',

@@ -33,7 +33,28 @@ class PlansBudgetWidgetProvider : HomeWidgetProvider() {
         }
     }
 
+    // Tap on the amount cycles left → spent → added. The mode is per widget
+    // and lives in the same prefs file the Flutter side writes the amounts to.
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_CYCLE) {
+            val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+            if (widgetId == -1) return
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val next = (prefs.getInt(modeKey(widgetId), 0) + 1) % MODE_COUNT
+            prefs.edit().putInt(modeKey(widgetId), next).apply()
+            AppWidgetManager.getInstance(context)
+                .updateAppWidget(widgetId, buildWidgetViews(context, prefs, widgetId))
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
     companion object {
+        private const val PREFS_NAME = "HomeWidgetPreferences"
+        private const val ACTION_CYCLE = "com.plansapp.action.BUDGET_CYCLE"
+        private const val MODE_COUNT = 3
+        private fun modeKey(widgetId: Int) = "widget_budget_mode_$widgetId"
+
         private fun buildWidgetViews(
             context: Context,
             widgetData: SharedPreferences,
@@ -43,12 +64,37 @@ class PlansBudgetWidgetProvider : HomeWidgetProvider() {
 
             val currencySymbol = widgetData.getString("widget_budget_currency", "₹") ?: "₹"
             val balance = widgetData.getString("widget_budget_balance", "0.00")?.toDoubleOrNull() ?: 0.0
-            val isOver = balance < 0
-            val formatted = formatAmount(kotlin.math.abs(balance))
+            val spent = widgetData.getString("widget_budget_spent", "0.00")?.toDoubleOrNull() ?: 0.0
+            val added = widgetData.getString("widget_budget_added", "0.00")?.toDoubleOrNull() ?: 0.0
+            val red = 0xFFF87171.toInt()
+            val green = 0xFF4ADE80.toInt()
 
-            views.setTextViewText(R.id.tv_balance, "$currencySymbol$formatted")
-            views.setTextColor(R.id.tv_balance, if (isOver) 0xFFF87171.toInt() else 0xFF4ADE80.toInt())
-            views.setTextViewText(R.id.tv_balance_caption, if (isOver) "over" else "left")
+            val (amount, color, caption) = when (widgetData.getInt(modeKey(widgetId), 0)) {
+                1 -> Triple(spent, red, "spent")
+                2 -> Triple(added, green, "added")
+                else -> Triple(
+                    balance,
+                    if (balance < 0) red else green,
+                    if (balance < 0) "over" else "left",
+                )
+            }
+            views.setTextViewText(R.id.tv_balance, "$currencySymbol${formatAmount(kotlin.math.abs(amount))}")
+            views.setTextColor(R.id.tv_balance, color)
+            views.setTextViewText(R.id.tv_balance_caption, caption)
+
+            val cycleIntent = Intent(context, PlansBudgetWidgetProvider::class.java).apply {
+                action = ACTION_CYCLE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            }
+            views.setOnClickPendingIntent(
+                R.id.ll_center,
+                PendingIntent.getBroadcast(
+                    context,
+                    widgetId * 100 + 3,
+                    cycleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
 
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 action = "es.antonborri.home_widget.action.LAUNCH"
