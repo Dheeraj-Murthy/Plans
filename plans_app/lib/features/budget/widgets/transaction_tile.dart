@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../helpers/transaction_time_label.dart';
 import '../models/budget_transaction.dart';
 import '../models/expense_category.dart';
 import '../providers/budget_transaction_provider.dart';
@@ -33,6 +34,8 @@ class TransactionTile extends ConsumerWidget {
             ? 'Added'
             : category?.name ?? 'Other';
     final amountText = '${isTopup ? '+' : '−'}${formatCurrency(transaction.amount, currencySymbol)}';
+    final subtitle = transactionTimeLabel(when: transaction.occurredAt, isTopup: isTopup);
+    final categoryName = isTopup ? 'In' : (category?.name ?? 'Other');
 
     return Dismissible(
       key: ValueKey(transaction.id),
@@ -51,30 +54,48 @@ class TransactionTile extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+            vertical: AppSpacing.sm + 2,
           ),
           child: Row(
             children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  title,
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                amountText,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: isTopup ? AppColors.success : AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    amountText,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: isTopup ? AppColors.success : AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    categoryName,
+                    style: AppTypography.caption.copyWith(color: dotColor),
+                  ),
+                ],
               ),
             ],
           ),
