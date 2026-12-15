@@ -96,12 +96,18 @@ Future<String?> showProjectMenu(
   );
 }
 
-Future<DateTime?> pickDate(BuildContext context, DateTime? current) async {
+Future<DateTime?> pickDate(
+  BuildContext context,
+  DateTime? current, {
+  DateTime? firstDate,
+  DateTime? lastDate,
+  bool keepTimeOnCancel = false,
+}) async {
   final date = await showDatePicker(
     context: context,
     initialDate: current ?? DateTime.now(),
-    firstDate: DateTime.now().subtract(const Duration(days: 7)),
-    lastDate: DateTime.now().add(const Duration(days: 365)),
+    firstDate: firstDate ?? DateTime.now().subtract(const Duration(days: 7)),
+    lastDate: lastDate ?? DateTime.now().add(const Duration(days: 365)),
     builder: (context, child) {
       return Theme(
         data: Theme.of(context).copyWith(
@@ -152,6 +158,9 @@ Future<DateTime?> pickDate(BuildContext context, DateTime? current) async {
     ),
   );
   if (time == null) {
+    if (keepTimeOnCancel && current != null) {
+      return DateTime(date.year, date.month, date.day, current.hour, current.minute);
+    }
     return DateTime(date.year, date.month, date.day, 9, 0);
   }
   return DateTime(date.year, date.month, date.day, time.hour, time.minute);

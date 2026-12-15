@@ -110,6 +110,8 @@ class BudgetTransactionsNotifier extends Notifier<List<BudgetTransaction>> {
     ref.read(syncServiceProvider.notifier).markDirty();
     final list = [...state];
     list[idx] = updated;
+    // Keep newest-first: an edited time/date can move it up or down the list.
+    list.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     state = list;
     await _pushWidget();
   }

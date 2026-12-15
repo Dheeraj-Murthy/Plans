@@ -261,7 +261,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   }
 
   Future<void> _pickDate() async {
-    final date = await pickDate(context, _occurredAt);
+    final date = await pickDate(
+      context,
+      _occurredAt,
+      // Transactions are in the past: allow any old date (editing an old
+      // one must not crash the picker), but not the future.
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      keepTimeOnCancel: true,
+    );
     if (date != null) setState(() => _occurredAt = date);
   }
 
